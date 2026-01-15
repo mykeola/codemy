@@ -1,26 +1,132 @@
-import { createContext, useState, useContext } from 'react';
+import { createContext, useState, useContext, useEffect } from 'react';
 import api from '../api/axios';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
-    const [user, setUser] = useState(null);
-    const [token, setToken] = useState(localStorage.getItem('token'));
+    // 1. Initialize State from LocalStorage
+    const [token, setToken] = useState(() => localStorage.getItem('token'));
+    const [user, setUser] = useState(() => {
+        const savedUser = localStorage.getItem('user');
+        return savedUser ? JSON.parse(savedUser) : null;
+    });
+    
+    // Loading state prevents the app from flickering "Login" page before verifying the user
+    const [loading, setLoading] = useState(true); 
 
-    // Login Function
+    // 2. LOGOUT FUNCTION (Defined early so it can be used in useEffect)
+    const logout = async () => {
+        try {
+            // Optional: Tell backend to revoke token
+            if (token && user?.role) {
+                let endpoint = '';
+                if (user.role === 'admin' || user.role === 'super_admin') endpoint = '/admin/logout';
+                else if (user.role === 'lecturer') endpoint = '/auth/lecturer/logout';
+                else endpoint = '/auth/student/logout';
+                
+                await api.post(endpoint);
+            }
+        } catch (error) {
+            console.error("Logout backend call failed", error);
+        } finally {
+            // Always clean up the frontend
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            
+            // Clear any user-specific cart data to prevent "ghost carts"
+            if (user?.id) {
+                localStorage.removeItem(`cart_user_${user.id}`);
+            }
+
+            setToken(null);
+            setUser(null);
+            // window.location.href = '/login'; // Optional: Force hard redirect
+        }
+    };
+
+    // 3. ✅ VERIFY SESSION ON APP LOAD
+    useEffect(() => {
+        const verifyUserSession = async () => {
+            if (!token || !user) {
+                setLoading(false);
+                return;
+            }
+
+            try {
+                // Determine correct endpoint to verify token validity
+                let endpoint = '';
+                switch (user.role) {
+                    case 'admin':
+                    case 'super_admin':
+                        // Admins don't have a standardized /me yet, so we use dashboard or a ping
+                        endpoint = '/admin/dashboard'; 
+                        break;
+                    case 'lecturer':
+                        endpoint = '/lecturer/profile';
+                        break;
+                    case 'student':
+                    default:
+                        endpoint = '/auth/student/me';
+                        break;
+                }
+
+                // If this fails with 401, the catch block handles it
+                await api.get(endpoint);
+                
+                // If success, we stay logged in
+            } catch (error) {
+                console.error("Session verification failed:", error);
+                
+                // If Unauthorized (401) or Forbidden (403), wipe data
+                if (error.response?.status === 401 || error.response?.status === 403) {
+                    await logout(); 
+                }
+            } finally {
+                setLoading(false); // App is ready to render
+            }
+        };
+
+        verifyUserSession();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []); // Runs once on mount
+
+
+    // 4. LOGIN FUNCTION
     const login = async (email, password, type = 'student') => {
         try {
-            // Determine endpoint based on user type
-            const endpoint = type === 'admin' ? '/admin/login' : '/login';
+            let endpoint = '';
+            switch (type) {
+                case 'admin': 
+                    endpoint = '/admin/login'; 
+                    break;
+                case 'lecturer': 
+                    endpoint = '/auth/lecturer/login'; 
+                    break;
+                case 'student': 
+                default: 
+                    endpoint = '/auth/student/login'; 
+                    break;
+            }
             
             const response = await api.post(endpoint, { email, password });
-            
-            const { token, role } = response.data;
 
-            // Save to storage
-            localStorage.setItem('token', token);
-            setToken(token);
-            setUser({ email, role });
+            // Extract data (Handle both wrapped 'data' and flat responses just in case)
+            const responseData = response.data.data || response.data;
+            const newToken = responseData.token;
+            const userData = responseData.user || responseData; // Fallback if user isn't nested
+
+            // Ensure role exists
+            const userWithRole = { 
+                ...userData, 
+                role: userData.role || type 
+            };
+
+            // Save to Storage & State
+            localStorage.setItem('token', newToken);
+            localStorage.setItem('user', JSON.stringify(userWithRole)); 
+            
+            setToken(newToken);
+            setUser(userWithRole);
 
             return true;
         } catch (error) {
@@ -29,16 +135,63 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
-    // Logout Function
-    const logout = () => {
-        localStorage.removeItem('token');
-        setToken(null);
-        setUser(null);
+    // 5. REGISTER FUNCTION
+    const register = async (name, email, password) => {
+        try {
+            const response = await api.post('/auth/student/register', { 
+                name, email, password 
+            });
+
+            const { token: newToken, user: newUser } = response.data.data;
+            const userWithRole = { ...newUser, role: 'student' };
+
+            localStorage.setItem('token', newToken);
+            localStorage.setItem('user', JSON.stringify(userWithRole));
+
+            setToken(newToken);
+            setUser(userWithRole);
+
+            return { success: true };
+        } catch (error) {
+            console.error("Registration failed", error);
+            return { 
+                success: false, 
+                message: error.response?.data?.message || 'Registration failed' 
+            };
+        }
+    };
+
+    // 6. REFRESH USER FUNCTION
+    const refreshUser = async () => {
+        try {
+            if (!user || !user.role) return;
+
+            let endpoint = '';
+            if (user.role === 'student') endpoint = '/auth/student/me';
+            if (user.role === 'lecturer') endpoint = '/lecturer/profile';
+            
+            if (endpoint) {
+                const response = await api.get(endpoint);
+                const fetchedData = response.data.user || response.data;
+
+                if (fetchedData) {
+                    const updatedUser = { 
+                        ...fetchedData, 
+                        role: user.role 
+                    };
+                    localStorage.setItem('user', JSON.stringify(updatedUser));
+                    setUser(updatedUser);
+                }
+            }
+        } catch (error) {
+            console.error("Could not refresh user profile", error);
+        }
     };
 
     return (
-        <AuthContext.Provider value={{ user, token, login, logout }}>
-            {children}
+        <AuthContext.Provider value={{ user, token, login, register, logout, refreshUser }}>
+            {/* Wait for session verification before rendering children */}
+            {!loading && children}
         </AuthContext.Provider>
     );
 };
