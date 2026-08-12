@@ -102,19 +102,30 @@ export const CartProvider = ({ children }) => {
     const [isCartOpen, setIsCartOpen] = useState(false);
 
     // --- 3. LOAD CART ON USER CHANGE ---
-    // This runs whenever the 'user' changes (Login or Logout)
     useEffect(() => {
         const loadCart = async () => {
             const key = getCartKey();
             const saved = localStorage.getItem(key);
+            const savedTime = localStorage.getItem(`${key}_timestamp`);
             let items = saved ? JSON.parse(saved) : [];
 
-            // If we have items, validate them with backend (The logic from the previous step)
+            // 🕒 3-Day Expiration Check
+            if (savedTime && items.length > 0) {
+                const now = new Date().getTime();
+                const threeDays = 3 * 24 * 60 * 60 * 1000;
+                if (now - parseInt(savedTime) > threeDays) {
+                    console.log("Cart expired after 3 days. Clearing...");
+                    items = [];
+                    localStorage.removeItem(key);
+                    localStorage.removeItem(`${key}_timestamp`);
+                }
+            }
+
             if (items.length > 0) {
                 try {
                     const productIds = items.map(item => item.id);
                     const response = await api.post('/marketplace/cart/validate', { ids: productIds });
-                    items = response.data.data; // Use fresh data from DB
+                    items = response.data.data;
                 } catch (error) {
                     console.error("Cart validation error", error);
                 }
@@ -124,19 +135,27 @@ export const CartProvider = ({ children }) => {
         };
 
         loadCart();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [user]); // <--- Rerun this when 'user' changes
+    }, [user]);
 
     // --- 4. SAVE CART ON CHANGE ---
-    // Whenever cartItems updates, save it to the CURRENT user's key
     useEffect(() => {
         const key = getCartKey();
         localStorage.setItem(key, JSON.stringify(cartItems));
-    }, [cartItems, user]); // Depend on user too, to ensure we write to the right key
+        
+        // Update timestamp only if cart is not empty
+        if (cartItems.length > 0) {
+            localStorage.setItem(`${key}_timestamp`, new Date().getTime().toString());
+        } else {
+            localStorage.removeItem(`${key}_timestamp`);
+        }
+    }, [cartItems, user]);
 
     const addToCart = (product) => {
         if (!cartItems.find(item => item.id === product.id)) {
             setCartItems([...cartItems, product]);
+            setIsCartOpen(true);
+        } else {
+            // Already in cart, just open it
             setIsCartOpen(true);
         }
     };

@@ -3,17 +3,20 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { 
     Play, CheckCircle, ChevronLeft, Menu, X, 
     FileText, HelpCircle, ArrowRight,
-    Music, Download, File
+    Music, Download, File, MessageCircle, Star
 } from 'lucide-react';
 import api from '../../api/axios';
 import QuizTaker from './QuizTaker'; 
 import CertificateButton from '../../components/ui/CertificateButton';
+import CourseForum from './CourseForum';
+import { API_BASE_URL } from '../../utils/imageHelper';
 
 const LessonPlayer = () => {
     const { courseId } = useParams();
     const navigate = useNavigate();
 
     // --- DATA STATE ---
+    const [user, setUser] = useState(null);
     const [course, setCourse] = useState(null);
     const [currentLesson, setCurrentLesson] = useState(null);
     const [completedLessonIds, setCompletedLessonIds] = useState([]);
@@ -32,13 +35,15 @@ const LessonPlayer = () => {
         const loadClassroom = async () => {
             try {
                 setLoading(true);
-                const [courseRes, progressRes] = await Promise.all([
+                const [courseRes, progressRes, userRes] = await Promise.all([
                     api.get(`/courses/${courseId}`),
-                    api.get(`/student/courses/${courseId}/progress`)
+                    api.get(`/student/courses/${courseId}/progress`),
+                    api.get(`/auth/student/me`) // Fetch current user for chat identity
                 ]);
 
                 const courseData = courseRes.data.data;
                 setCourse(courseData);
+                setUser(userRes.data);
 
                 // Default to first lesson
                 if (courseData.lessons && courseData.lessons.length > 0) {
@@ -103,30 +108,6 @@ const LessonPlayer = () => {
 
     return (
         <div className="flex h-screen bg-slate-100 font-sans overflow-hidden">
-            {/* --- Alert Display --- */}
-            {/* {alertMessage && (
-                <div 
-                    className={`p-4 mb-4 rounded-lg font-medium text-sm flex justify-between items-center ${
-                        alertType === 'success' ? 'bg-emerald-100 text-emerald-800' : 
-                        alertType === 'payment' ? 'bg-yellow-100 text-yellow-800' : 
-                        'bg-red-100 text-red-800'
-                    }`}
-                >
-                    <div>{alertMessage}</div> */}
-                    
-                    {/* PAY NOW BUTTON - Appears ONLY when alertType is 'payment' */}
-                    {/* {alertType === 'payment' && paymentDetails && (
-                        <button 
-                            onClick={() => handlePayNow(paymentDetails.cost, paymentDetails.courseId)}
-                            className="flex items-center bg-yellow-600 text-white font-bold px-4 py-2 rounded-lg hover:bg-yellow-700 transition ml-4 shrink-0"
-                        >
-                            <CreditCard size={18} className="mr-2" /> 
-                            Pay Now (₦{paymentDetails.cost})
-                        </button>
-                    )}
-                </div>
-            )} */}
-            {/* --- End Alert Display --- */}
             
             {/* --- LEFT: MAIN CONTENT AREA --- */}
             <div className="flex-1 flex flex-col h-full overflow-hidden relative">
@@ -253,57 +234,66 @@ const LessonPlayer = () => {
                                 </div>
 
                                 {/* --- 🚀 NEW: STUDY MATERIALS SECTION --- */}
-{currentLesson.materials && currentLesson.materials.length > 0 && (
-    <div className="mt-8 pt-6 border-t border-slate-100">
-        <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
-            <FileText size={20} className="text-primary" />
-            Study Materials
-        </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {currentLesson.materials.map((file) => (
-                <div 
-                    key={file.id} 
-                    className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200 hover:border-primary/30 transition-colors group"
-                >
-                    <div className="flex items-center gap-3 overflow-hidden">
-                        <div className="p-2 bg-white rounded-lg shadow-sm group-hover:bg-violet-50 transition-colors">
-                            {/* Logic to choose icon based on file type */}
-                            {['mp3', 'wav', 'aac'].includes(file.file_type) ? (
-                                <Music size={18} className="text-violet-600" />
-                            ) : (
-                                <File size={18} className="text-slate-500" />
-                            )}
-                        </div>
-                        <div className="overflow-hidden">
-                            <p className="text-sm font-bold text-slate-700 truncate" title={file.title}>
-                                {file.title}
-                            </p>
-                            <p className="text-[10px] uppercase font-black text-slate-400">
-                                {file.file_type}
-                            </p>
-                        </div>
-                    </div>
-                    
-                    {/* Download Link */}
-                    <a 
-                        href={`http://localhost:8000/storage/${file.file_path}`} 
-                        download 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className="p-2 text-slate-400 hover:text-primary transition-colors"
-                    >
-                        <Download size={18} />
-                    </a>
+                                {currentLesson.materials && currentLesson.materials.length > 0 && (
+                                    <div className="mt-8 pt-6 border-t border-slate-100">
+                                        <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                                            <FileText size={20} className="text-primary" />
+                                            Study Materials
+                                        </h3>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                            {currentLesson.materials.map((file) => (
+                                                <div 
+                                                    key={file.id} 
+                                                    className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200 hover:border-primary/30 transition-colors group"
+                                                >
+                                                    <div className="flex items-center gap-3 overflow-hidden">
+                                                        <div className="p-2 bg-white rounded-lg shadow-sm group-hover:bg-violet-50 transition-colors">
+                                                            {/* Logic to choose icon based on file type */}
+                                                            {['mp3', 'wav', 'aac'].includes(file.file_type) ? (
+                                                                <Music size={18} className="text-violet-600" />
+                                                            ) : (
+                                                                <File size={18} className="text-slate-500" />
+                                                            )}
+                                                        </div>
+                                                        <div className="overflow-hidden">
+                                                            <p className="text-sm font-bold text-slate-700 truncate" title={file.title}>
+                                                                {file.title}
+                                                            </p>
+                                                            <p className="text-[10px] uppercase font-black text-slate-400">
+                                                                {file.file_type}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    {/* Download Link */}
+                                                    <a 
+                                                        href={`${API_BASE_URL}/storage/${file.file_path}`} 
+                                                        download 
+                                                        target="_blank" 
+                                                        rel="noopener noreferrer"
+                                                        className="p-2 text-slate-400 hover:text-primary transition-colors"
+                                                    >
+                                                        <Download size={18} />
+                                                    </a>
 
-                    
-                </div>
-            ))}
-        </div>
-    </div>
-)}
+                                                    
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+<br />
+                                <CourseForum 
+                                className="mt-6 animate-in fade-in slide-in-from-bottom-4 duration-500"
+                                courseId={courseId} 
+                                currentUser={user} 
+                                />
 
                             </div>
                         )}
+
+
                     </div>
                 </div>
             </div>

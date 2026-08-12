@@ -8,6 +8,7 @@ const EditProduct = () => {
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
     const [fetching, setFetching] = useState(true);
+    const [error, setError] = useState(null);
     
     const [formData, setFormData] = useState({
         title: '',
@@ -49,6 +50,18 @@ const EditProduct = () => {
     const handleFileChange = (e) => {
         const file = e.target.files[0];
         if (file) {
+            const validTypes = ['image/jpeg', 'image/png', 'image/jpg'];
+            if (!validTypes.includes(file.type)) {
+                setError("Image format not supported. Upload PNG or JPG.");
+                e.target.value = '';
+                return;
+            }
+            if (file.size > 2 * 1024 * 1024) {
+                setError("Thumbnail is larger than 2MB.");
+                e.target.value = '';
+                return;
+            }
+            setError(null);
             setThumbnail(file);
             setPreviewUrl(URL.createObjectURL(file));
         }
@@ -57,6 +70,7 @@ const EditProduct = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
+        setError(null);
 
         // Use FormData for file upload support (PUT method spoofing often needed in PHP)
         const data = new FormData();
@@ -75,11 +89,11 @@ const EditProduct = () => {
                 headers: { 'Content-Type': 'multipart/form-data' }
             });
 
-            alert('Product updated successfully!');
+            // alert('Product updated successfully!');
             navigate('/lecturer/products');
-        } catch (error) {
-            console.error("Update failed", error);
-            alert("Failed to update product.");
+        } catch (err) {
+            console.error("Update failed", err);
+            setError(err.response?.data?.message || "Failed to update product. Please try again.");
         } finally {
             setLoading(false);
         }
@@ -96,6 +110,12 @@ const EditProduct = () => {
             <h1 className="text-2xl font-bold text-slate-800 mb-6">Edit Product</h1>
 
             <form onSubmit={handleSubmit} className="bg-white p-8 rounded-xl shadow-sm border border-slate-100 space-y-6">
+                {error && (
+                    <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg flex items-center justify-between">
+                        <span>{error}</span>
+                        <button type="button" onClick={() => setError(null)} className="text-red-500 hover:text-red-700">×</button>
+                    </div>
+                )}
                 
                 <div>
                     <label className="block text-sm font-bold text-slate-700 mb-1">Product Title</label>

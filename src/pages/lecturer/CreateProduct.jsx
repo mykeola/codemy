@@ -6,6 +6,7 @@ import { UploadCloud, FileText, Image as ImageIcon, Loader, DollarSign } from 'l
 const CreateProduct = () => {
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState(null);
     
     // Form State
     const [formData, setFormData] = useState({
@@ -24,9 +25,27 @@ const CreateProduct = () => {
         if (!file) return;
 
         if (type === 'thumbnail') {
+            const validTypes = ['image/jpeg', 'image/png', 'image/jpg'];
+            if (!validTypes.includes(file.type)) {
+                setError("Image format not supported. Upload PNG or JPG.");
+                e.target.value = '';
+                return;
+            }
+            if (file.size > 2 * 1024 * 1024) {
+                setError("Thumbnail is larger than 2MB.");
+                e.target.value = '';
+                return;
+            }
+            setError(null);
             setThumbnail(file);
             setPreviewUrl(URL.createObjectURL(file)); // Show image preview
         } else {
+            if (file.size > 100 * 1024 * 1024) {
+                setError("Digital file is larger than 100MB max limit.");
+                e.target.value = '';
+                return;
+            }
+            setError(null);
             setDigitalFile(file);
         }
     };
@@ -34,6 +53,7 @@ const CreateProduct = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
+        setError(null);
 
         // 1. Build FormData (Required for file uploads)
         const data = new FormData();
@@ -50,11 +70,11 @@ const CreateProduct = () => {
                 headers: { 'Content-Type': 'multipart/form-data' }
             });
 
-            alert('Product uploaded successfully!');
+            // alert('Product uploaded successfully!');
             navigate('/lecturer/products'); // Or back to product list
-        } catch (error) {
-            console.error("Upload failed", error);
-            alert(error.response?.data?.message || "Failed to upload product.");
+        } catch (err) {
+            console.error("Upload failed", err);
+            setError(err.response?.data?.message || "Failed to upload product. Please try again.");
         } finally {
             setLoading(false);
         }
@@ -67,6 +87,12 @@ const CreateProduct = () => {
             </h1>
 
             <form onSubmit={handleSubmit} className="space-y-8 bg-white p-8 rounded-xl shadow-sm border border-slate-100">
+                {error && (
+                    <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg flex items-center justify-between">
+                        <span>{error}</span>
+                        <button type="button" onClick={() => setError(null)} className="text-red-500 hover:text-red-700">×</button>
+                    </div>
+                )}
                 
                 {/* 1. Basic Info */}
                 <div className="space-y-4">

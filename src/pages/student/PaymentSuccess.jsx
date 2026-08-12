@@ -1,21 +1,26 @@
 import { useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext'; // Import useAuth
+import { useAuth } from '../../context/AuthContext';
+import { useCart } from '../../context/CartContext'; 
 
 const PaymentSuccess = () => {
     const [searchParams] = useSearchParams();
     const reference = searchParams.get('reference');
     const { refreshUser } = useAuth(); // Get the refresh function
+    const { clearCart } = useCart(); // Get clearCart function
 
     useEffect(() => {
-        // --- 🔥 CRITICAL FIX 🔥 ---
-        // This tells the backend: "I just paid, please give me my updated profile"
-        // It updates 'is_subscriber' to true in your global React state
+        // 1. Clear cart if this was a marketplace purchase
+        if (reference && reference.startsWith('MKT-')) {
+            clearCart();
+        }
+
+        // 2. Refresh user state (upgrades subscription status in UI)
         if (refreshUser) {
             refreshUser();
         }
-    }, [refreshUser]);
+    }, [refreshUser, reference, clearCart]);
 
     return (
         <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">

@@ -10,7 +10,14 @@ export default function Settings() {
     // Form State
     const [formData, setFormData] = useState({
         platform_name: '',
-        maintenance_mode: false
+        maintenance_mode: false,
+        free_tier_monthly_quota: 0,
+        premium_monthly_quota: 0,
+        monthly_subscription_price: 0,
+        yearly_subscription_price: 0,
+        student_intro_video: '',
+        lecturer_intro_video: '',
+        admin_intro_video: ''
     });
 
     // 1. Fetch Current Settings on Load
@@ -20,7 +27,14 @@ export default function Settings() {
                 const response = await api.get('/admin/settings');
                 setFormData({
                     platform_name: response.data.platform_name,
-                    maintenance_mode: Boolean(response.data.maintenance_mode)
+                    maintenance_mode: Boolean(response.data.maintenance_mode),
+                    free_tier_monthly_quota: response.data.free_tier_monthly_quota || 0,
+                    premium_monthly_quota: response.data.premium_monthly_quota || 0,
+                    monthly_subscription_price: response.data.monthly_subscription_price || 0,
+                    yearly_subscription_price: response.data.yearly_subscription_price || 0,
+                    student_intro_video: response.data.student_intro_video || '',
+                    lecturer_intro_video: response.data.lecturer_intro_video || '',
+                    admin_intro_video: response.data.admin_intro_video || ''
                 });
             } catch (error) {
                 console.error("Failed to load settings", error);
@@ -37,8 +51,25 @@ export default function Settings() {
         setSaving(true);
         setMessage(null);
 
+        const data = new FormData();
+        
+        // Use a cleaner way to build FormData
+        data.append('platform_name', formData.platform_name || '');
+        data.append('maintenance_mode', formData.maintenance_mode ? '1' : '0');
+        data.append('free_tier_monthly_quota', formData.free_tier_monthly_quota || 0);
+        data.append('premium_monthly_quota', formData.premium_monthly_quota || 0);
+        data.append('monthly_subscription_price', formData.monthly_subscription_price || 0);
+        data.append('yearly_subscription_price', formData.yearly_subscription_price || 0);
+        data.append('student_intro_video', formData.student_intro_video || '');
+        data.append('lecturer_intro_video', formData.lecturer_intro_video || '');
+        data.append('admin_intro_video', formData.admin_intro_video || '');
+
         try {
-            const response = await api.post('/admin/settings', formData);
+            const response = await api.post('/admin/settings', data, {
+                headers: {
+                    'Content-Type': undefined
+                }
+            });
             
             // Success Feedback
             setMessage({ type: 'success', text: 'Settings updated successfully!' });
@@ -85,7 +116,106 @@ export default function Settings() {
                         />
                         <p className="text-xs text-slate-400 mt-2">This name will appear in emails and the browser tab.</p>
                     </div>
-                    
+
+                    {/* Quota Settings */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label className="block text-sm font-bold text-slate-700 mb-2">Free Tier Monthly Quota</label>
+                            <input 
+                                type="number" 
+                                required
+                                value={formData.free_tier_monthly_quota}
+                                onChange={(e) => setFormData({...formData, free_tier_monthly_quota: parseInt(e.target.value)})}
+                                className="w-full border border-slate-200 rounded-xl px-4 py-3 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all" 
+                                placeholder="e.g. 10"
+                            />
+                            <p className="text-xs text-slate-400 mt-2">Courses a free user can enroll in per month.</p>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-bold text-slate-700 mb-2">Premium Monthly Quota</label>
+                            <input 
+                                type="number" 
+                                required
+                                value={formData.premium_monthly_quota}
+                                onChange={(e) => setFormData({...formData, premium_monthly_quota: parseInt(e.target.value)})}
+                                className="w-full border border-slate-200 rounded-xl px-4 py-3 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all" 
+                                placeholder="e.g. 100"
+                            />
+                            <p className="text-xs text-slate-400 mt-2">Courses a premium user can enroll in per month.</p>
+                        </div>
+                    </div>
+
+                    {/* Subscription Pricing */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-slate-100 pt-6">
+                        <div>
+                            <label className="block text-sm font-bold text-slate-700 mb-2">Monthly Subscription Price (₦)</label>
+                            <input 
+                                type="number" 
+                                required
+                                value={formData.monthly_subscription_price}
+                                onChange={(e) => setFormData({...formData, monthly_subscription_price: parseInt(e.target.value)})}
+                                className="w-full border border-slate-200 rounded-xl px-4 py-3 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-mono" 
+                                placeholder="e.g. 4990"
+                            />
+                            <p className="text-xs text-slate-400 mt-2">Price charged for one month of premium access.</p>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-bold text-slate-700 mb-2">Yearly Subscription Price (₦)</label>
+                            <input 
+                                type="number" 
+                                required
+                                value={formData.yearly_subscription_price}
+                                onChange={(e) => setFormData({...formData, yearly_subscription_price: parseInt(e.target.value)})}
+                                className="w-full border border-slate-200 rounded-xl px-4 py-3 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all font-mono" 
+                                placeholder="e.g. 49900"
+                            />
+                            <p className="text-xs text-slate-400 mt-2">Price charged for one year of premium access.</p>
+                        </div>
+                    </div>
+
+                    {/* Intro Videos */}
+                    <div className="space-y-6 border-t border-slate-100 pt-6">
+                        <h3 className="text-lg font-bold text-slate-800">Introductory Videos</h3>
+                        <p className="text-sm text-slate-500">Add YouTube or Vimeo URLs for the dashboard welcome videos.</p>
+                        
+                        <div className="space-y-4">
+                            <div>
+                                <label className="block text-sm font-bold text-slate-700 mb-2">Student Dashboard Video URL</label>
+                                <input 
+                                    type="url" 
+                                    value={formData.student_intro_video}
+                                    onChange={(e) => setFormData({...formData, student_intro_video: e.target.value})}
+                                    className="w-full border border-slate-200 rounded-xl px-4 py-3 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all" 
+                                    placeholder="https://youtube.com/watch?v=..."
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-bold text-slate-700 mb-2">Lecturer Dashboard Video URL</label>
+                                <input 
+                                    type="url" 
+                                    value={formData.lecturer_intro_video}
+                                    onChange={(e) => setFormData({...formData, lecturer_intro_video: e.target.value})}
+                                    className="w-full border border-slate-200 rounded-xl px-4 py-3 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all" 
+                                    placeholder="https://youtube.com/watch?v=..."
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-bold text-slate-700 mb-2">Admin Dashboard Video URL</label>
+                                <input 
+                                    type="url" 
+                                    value={formData.admin_intro_video}
+                                    onChange={(e) => setFormData({...formData, admin_intro_video: e.target.value})}
+                                    className="w-full border border-slate-200 rounded-xl px-4 py-3 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all" 
+                                    placeholder="https://youtube.com/watch?v=..."
+                                />
+                            </div>
+                        </div>
+                    </div>
+
                     {/* Maintenance Mode Toggle */}
                     <div className="flex items-center gap-3 p-4 bg-slate-50 rounded-xl border border-slate-100">
                         <input 

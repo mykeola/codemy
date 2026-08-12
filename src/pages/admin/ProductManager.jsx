@@ -267,8 +267,8 @@ export default function AdminProductManager() {
                         <div key={product.id} className={`bg-white border rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 group flex flex-col h-full ${editingId === product.id ? 'ring-2 ring-blue-500 border-transparent' : 'border-slate-200'}`}>
                             
                             <div className="h-48 bg-slate-100 relative overflow-hidden">
-                                {getImageUrl(product) ? (
-                                    <img src={getImageUrl(product)} alt={product.title} className="w-full h-full object-cover group-hover:scale-105 transition duration-500"/>
+                                {getImageUrl(product.thumbnail) ? (
+                                    <img src={getImageUrl(product.thumbnail)} alt={product.title} className="w-full h-full object-cover group-hover:scale-105 transition duration-500"/>
                                 ) : (
                                     <div className="w-full h-full flex flex-col items-center justify-center text-slate-300 bg-slate-50"><ShoppingBag size={40} /></div>
                                 )}

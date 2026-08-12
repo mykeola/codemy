@@ -126,9 +126,9 @@ export default function UserManager() {
     };
 
     return (
-        <div className="max-w-7xl mx-auto pb-20">
+        <div className="max-w-7xl mx-auto pb-20 px-4 md:px-0">
             {/* --- HEADER --- */}
-            <div className="flex justify-between items-center mb-8">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
                 <div>
                     <h1 className="text-2xl font-bold text-slate-900">Users & Roles</h1>
                     <p className="text-slate-500 text-sm mt-1">Manage platform access and permissions.</p>
@@ -139,7 +139,7 @@ export default function UserManager() {
                     (activeTab === 'lecturers' || (activeTab === 'admins' && isSuperAdmin)) && (
                         <button 
                             onClick={openCreateModal}
-                            className="bg-primary text-white px-5 py-2.5 rounded-xl hover:bg-violet-800 flex items-center gap-2 font-medium transition-all shadow-lg shadow-violet-200"
+                            className="w-full sm:w-auto bg-primary text-white px-5 py-2.5 rounded-xl hover:bg-violet-800 flex items-center justify-center gap-2 font-medium transition-all shadow-lg shadow-violet-200"
                         >
                             <Plus size={18} /> Add {activeTab === 'admins' ? 'Admin' : 'Lecturer'}
                         </button>
@@ -149,12 +149,12 @@ export default function UserManager() {
 
             {/* --- TABS --- */}
             <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden mb-6">
-                <div className="flex border-b border-slate-100 px-6 pt-4 gap-8">
+                <div className="flex border-b border-slate-100 px-4 md:px-6 pt-4 gap-4 md:gap-8 overflow-x-auto custom-scrollbar">
                     {['lecturers', 'admins', 'students'].map(tab => (
                         <button
                             key={tab}
                             onClick={() => setActiveTab(tab)}
-                            className={`pb-4 px-2 text-sm font-bold capitalize transition-all border-b-2 ${
+                            className={`pb-4 px-2 text-sm font-bold capitalize transition-all border-b-2 whitespace-nowrap ${
                                 activeTab === tab 
                                 ? 'border-primary text-primary' 
                                 : 'border-transparent text-slate-400 hover:text-slate-600'
@@ -166,29 +166,29 @@ export default function UserManager() {
                 </div>
 
                 {/* --- TABLE --- */}
-                <div className="p-6">
+                <div className="p-0 md:p-6 overflow-x-auto">
                     {loading ? (
                         <div className="h-40 flex items-center justify-center"><Loader className="animate-spin text-primary" /></div>
                     ) : users.length > 0 ? (
-                        <table className="w-full text-left border-collapse">
+                        <table className="w-full text-left border-collapse min-w-[600px]">
                             <thead>
                                 <tr className="text-xs font-bold text-slate-400 uppercase border-b border-slate-100">
-                                    <th className="py-3 px-4">Name</th>
-                                    <th className="py-3 px-4">Email</th>
-                                    <th className="py-3 px-4">Role / Status</th>
-                                    <th className="py-3 px-4 text-right">Action</th>
+                                    <th className="py-3 px-4 md:px-6">Name</th>
+                                    <th className="py-3 px-4 md:px-6">Email</th>
+                                    <th className="py-3 px-4 md:px-6">Role / Status</th>
+                                    <th className="py-3 px-4 md:px-6 text-right">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {users.map(user => (
                                     <tr key={user.id} className="border-b border-slate-50 hover:bg-slate-50/50 transition">
-                                        <td className="py-4 px-4 font-bold text-slate-700 text-sm">
+                                        <td className="py-4 px-4 md:px-6 font-bold text-slate-700 text-sm whitespace-nowrap">
                                             {user.name}
                                         </td>
-                                        <td className="py-4 px-4 text-sm text-slate-500">
+                                        <td className="py-4 px-4 md:px-6 text-sm text-slate-500 whitespace-nowrap">
                                             {user.email}
                                         </td>
-                                        <td className="py-4 px-4">
+                                        <td className="py-4 px-4 md:px-6 whitespace-nowrap">
                                             {activeTab === 'lecturers' ? (
                                                 <span className={`px-2 py-1 rounded text-xs font-bold ${user.is_verified ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
                                                     {user.is_verified ? 'Active' : 'Pending'}
@@ -201,7 +201,7 @@ export default function UserManager() {
                                                 <span className="px-2 py-1 rounded text-xs font-bold bg-slate-100 text-slate-600">Student</span>
                                             )}
                                         </td>
-                                        <td className="py-4 px-4 text-right flex justify-end items-center gap-2">
+                                        <td className="py-4 px-4 md:px-6 text-right flex justify-end items-center gap-2">
                                             {/* Approve Button (Lecturers only) */}
                                             {activeTab === 'lecturers' && !user.is_verified && (
                                                 <button onClick={() => handleApprove(user.id)} className="text-green-600 hover:bg-green-50 p-2 rounded-lg text-xs font-bold inline-flex items-center gap-1">
@@ -210,7 +210,6 @@ export default function UserManager() {
                                             )}
 
                                             {/* Edit Button (Admins & Lecturers only) */}
-                                            {/* Super Admins can edit anyone. Regular Admins can't edit other Admins. */}
                                             {activeTab !== 'students' && (isSuperAdmin || activeTab !== 'admins') && (
                                                 <button onClick={() => openEditModal(user)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg">
                                                     <Edit size={18} />

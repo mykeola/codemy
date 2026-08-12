@@ -2,7 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { ArrowUp, ArrowDown, BookOpen, Clock, Award, TrendingUp, MoreHorizontal, Loader, PlayCircle } from 'lucide-react';
 import api from '../../api/axios';
 import { useAuth } from '../../context/AuthContext';
+import { useSettings } from '../../context/SettingsContext';
 import { Link } from 'react-router-dom';
+import WelcomeVideo from '../../components/shared/WelcomeVideo';
 
 // Map of stat titles to their Lucide icons and Tailwind colors
 const statIcons = {
@@ -16,9 +18,11 @@ const Dashboard = () => {
     const [stats, setStats] = useState([]);
     const [loading, setLoading] = useState(true);
     const { user, logout } = useAuth();
+    const settings = useSettings();
 
     const [courses, setCourses] = useState([]);
     const [activity, setActivity] = useState([]);
+    const [quota, setQuota] = useState(null);
     
     // Fallback values prevents crash if user is loading
     const name = user?.name || 'Student';
@@ -45,11 +49,9 @@ const Dashboard = () => {
                 ];
                 
                 setStats(fetchedStats);
-                // 2. Process Courses (Take top 4 for dashboard)
                 setCourses(coursesRes.data.data || []);
-
-                // 3. Process Activity
                 setActivity(activityRes.data.data || []);
+                setQuota(response.data.quota || null);
             } catch (error) {
                 console.error("Failed to fetch dashboard stats:", error);
                 setStats([]);
@@ -104,15 +106,38 @@ const Dashboard = () => {
 
     return (
         <div className="space-y-8">
-            <div className="flex justify-between items-end">
-                <div>
-                    <h1 className="text-2xl font-bold text-slate-800">Welcome back, {name}.</h1>
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-6">
+                <div className="flex-1">
+                    <h1 className="text-2xl md:text-3xl font-black text-slate-800 tracking-tight">Welcome back, {name}.</h1>
                     <p className="text-slate-500 text-sm mt-1"> Here's what's happening today.</p>
                 </div>
+                
+                {quota && (
+                    <div className="bg-white px-4 py-2.5 rounded-2xl border border-slate-100 shadow-sm flex items-center space-x-4 w-full sm:w-auto">
+                        <div className="flex-1 sm:text-right">
+                            <p className="text-[10px] uppercase font-black text-slate-400 tracking-widest">Monthly Limit</p>
+                            <p className="text-sm font-black text-slate-700">{quota.used} / {quota.limit} Courses</p>
+                        </div>
+                        <div className="relative w-11 h-11 flex items-center justify-center shrink-0">
+                            <svg className="w-full h-full -rotate-90">
+                                <circle cx="22" cy="22" r="19" fill="transparent" stroke="currentColor" strokeWidth="4" className="text-slate-100" />
+                                <circle cx="22" cy="22" r="19" fill="transparent" stroke="currentColor" strokeWidth="4" className="text-primary transition-all duration-1000" strokeDasharray={120} strokeDashoffset={120 - (120 * quota.percent) / 100} strokeLinecap="round" />
+                            </svg>
+                            <span className="absolute text-[10px] font-black text-primary">{quota.percent}%</span>
+                        </div>
+                    </div>
+                )}
             </div>
 
+            {/* Introductory Video Section */}
+            <WelcomeVideo 
+                title={`Getting Started with ${settings.platform_name}`}
+                videoUrl={settings.student_intro_video}
+                subtitle="Welcome to the community! Watch this quick guide to learn how to navigate your courses, track progress, and earn certificates."
+            />
+
             {/* --- 1. STATS CARDS --- */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
                 {loading ? (
                     // Render 4 generic placeholder stats while loading
                     [...Array(4)].map((_, i) => (
@@ -125,31 +150,31 @@ const Dashboard = () => {
             </div>
 
             {/* --- 2. CHART & LISTS SECTION --- */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
                 
-                {/* LEFT: Activity Chart (Keep hardcoded for now) */}
-                <div className="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
-                    <div className="flex justify-between items-center mb-8">
+                {/* LEFT: Activity Chart */}
+                <div className="lg:col-span-2 bg-white p-4 md:p-6 rounded-2xl shadow-sm border border-slate-100">
+                    <div className="flex justify-between items-center mb-6 md:mb-8">
                         <h3 className="text-lg font-bold text-dark">Learning Activity</h3>
                         <button className="text-slate-400 hover:text-primary"><MoreHorizontal /></button>
                     </div>
 
                     {loading ? (
-                        <div className="h-64 flex items-end justify-between px-4 animate-pulse">
-                             {[...Array(7)].map((_, i) => <div key={i} className="w-8 bg-slate-200 rounded-t-lg" style={{ height: `${Math.random() * 100}%` }}></div>)}
+                        <div className="h-48 md:h-64 flex items-end justify-between px-4 animate-pulse gap-2">
+                             {[...Array(7)].map((_, i) => <div key={i} className="flex-1 bg-slate-200 rounded-t-lg" style={{ height: `${Math.random() * 80 + 20}%` }}></div>)}
                         </div>
                     ) : (
-                        <div className="h-64 flex items-end justify-between space-x-4 px-2">
+                        <div className="h-48 md:h-64 flex items-end justify-between space-x-2 md:space-x-4 px-1 md:px-2">
                             {activity.map((item, i) => {
                                 // Calculate dynamic height based on max value
-                                const heightPercent = item.count === 0 ? 2 : (item.count / maxActivityCount) * 100;
+                                const heightPercent = item.count === 0 ? 4 : (item.count / maxActivityCount) * 100;
                                 
                                 return (
                                     <div key={i} className="flex-1 flex flex-col justify-end group cursor-pointer h-full">
                                         {/* Bar Container */}
                                         <div className="relative w-full flex items-end justify-center h-full">
                                             {/* Tooltip */}
-                                            <div className="opacity-0 group-hover:opacity-100 absolute -top-8 transition-opacity bg-slate-800 text-white text-xs font-bold py-1 px-2 rounded mb-1 z-10 pointer-events-none whitespace-nowrap">
+                                            <div className="opacity-0 group-hover:opacity-100 absolute -top-8 transition-opacity bg-slate-800 text-white text-[10px] font-bold py-1 px-2 rounded mb-1 z-10 pointer-events-none whitespace-nowrap shadow-xl">
                                                 {item.count} Lessons
                                             </div>
                                             
@@ -161,7 +186,7 @@ const Dashboard = () => {
                                         </div>
                                         
                                         {/* Day Label */}
-                                        <div className="text-center text-xs text-slate-400 font-bold mt-3 uppercase tracking-wider">
+                                        <div className="text-center text-[10px] text-slate-400 font-bold mt-3 uppercase tracking-wider">
                                             {item.day}
                                         </div>
                                     </div>
@@ -171,9 +196,9 @@ const Dashboard = () => {
                     )}
                     
                     
-                    <div className="flex justify-between text-xs text-slate-400 mt-4 font-medium uppercase">
-                        <span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span>
-                        <span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span>
+                    <div className="flex justify-between text-[10px] text-slate-400 mt-6 font-bold uppercase tracking-tighter sm:tracking-normal overflow-hidden gap-1">
+                        <span>Jan</span><span className="hidden sm:inline">Feb</span><span>Mar</span><span className="hidden sm:inline">Apr</span><span>May</span><span className="hidden sm:inline">Jun</span>
+                        <span>Jul</span><span className="hidden sm:inline">Aug</span><span>Sep</span><span className="hidden sm:inline">Oct</span><span>Nov</span><span>Dec</span>
                     </div>
                 </div>
 
@@ -195,7 +220,7 @@ const Dashboard = () => {
                                     {/* Thumbnail */}
                                     <div className="w-14 h-14 rounded-lg bg-slate-100 overflow-hidden shrink-0 relative">
                                         <img 
-                                            src={course.thumbnail_url || course.thumbnail || `https://source.unsplash.com/random/100x100?education=${i}`} 
+                                            src={course.thumbnail_url || `https://source.unsplash.com/random/100x100?education=${i}`} 
                                             alt="" 
                                             className="w-full h-full object-cover opacity-90 group-hover:scale-110 transition duration-500" 
                                         />

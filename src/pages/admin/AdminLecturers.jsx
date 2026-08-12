@@ -25,7 +25,7 @@ const AdminLecturers = () => {
 
     return (
         <div>
-            <h1 className="text-2xl font-bold text-slate-800 mb-6">Lecturer Management</h1>
+            <h1 className="text-2xl font-bold text-slate-800 mb-6">Mentor Management</h1>
             
             <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
                 <table className="w-full text-left text-sm">

@@ -2,7 +2,7 @@ import axios from 'axios';
 
 // 1. Point to your Laravel Backend
 const api = axios.create({
-    baseURL: 'http://localhost:8000/api', // Make sure this matches your Laravel port
+    baseURL: `${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api`, // Make sure this matches your Laravel port
     headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json'

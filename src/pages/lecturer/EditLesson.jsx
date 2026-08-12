@@ -9,6 +9,7 @@ const EditLesson = () => {
     // State for the form
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
+    const [uploadProgress, setUploadProgress] = useState(0);
     const [error, setError] = useState(null);
 
     const [lessonData, setLessonData] = useState({
@@ -64,13 +65,41 @@ const EditLesson = () => {
         });
     };
 
-    // 3. Handle File Selection
     const handleFileChange = (e) => {
-        setNewVideoFile(e.target.files[0]);
+        const file = e.target.files[0];
+        if (file) {
+            const validTypes = ['video/mp4', 'video/quicktime', 'video/x-matroska', 'video/webm'];
+            if (!validTypes.includes(file.type)) {
+                setError("Video format not supported. Upload MP4, MOV, MKV, or WEBM.");
+                e.target.value = '';
+                return;
+            }
+            if (file.size > 100 * 1024 * 1024) {
+                setError("Video file is greater than 100MB. Please upload a smaller video.");
+                e.target.value = '';
+                return;
+            }
+            setError(null);
+            setNewVideoFile(file);
+        }
     };
 
     // 🚀 Handle multiple course material files
     const handleMaterialsChange = (e) => {
+        const files = Array.from(e.target.files);
+        let hasError = false;
+        for (let file of files) {
+            if (file.size > 10 * 1024 * 1024) {
+                setError("One or more material files are larger than 10MB limit.");
+                hasError = true;
+                break;
+            }
+        }
+        if (hasError) {
+            e.target.value = '';
+            return;
+        }
+        setError(null);
         setNewMaterials([...e.target.files]);
     };
 
@@ -130,6 +159,10 @@ const EditLesson = () => {
                     headers: {
                         'Content-Type': 'multipart/form-data',
                         Authorization: `Bearer ${localStorage.getItem('token')}`
+                    },
+                    onUploadProgress: (progressEvent) => {
+                        const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+                        setUploadProgress(percentCompleted);
                     }
                 }
             );
@@ -145,6 +178,7 @@ const EditLesson = () => {
                 setError("Failed to update lesson.");
             }
             setSubmitting(false);
+            setUploadProgress(0);
         }
     };
 
@@ -157,6 +191,19 @@ const EditLesson = () => {
             {error && <div className="bg-red-100 text-red-700 p-3 mb-4 rounded">{error}</div>}
 
             <form onSubmit={handleSubmit}>
+
+                {/* Progress Bar under the form */}
+                {uploadProgress > 0 && (
+                    <div className="mt-4 border-t pt-4">
+                        <div className="flex justify-between text-xs font-bold text-gray-500 mb-1">
+                            <span>Uploading Lesson Resources...</span>
+                            <span>{uploadProgress}%</span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2">
+                            <div className="bg-blue-600 h-2 rounded-full transition-all duration-300" style={{ width: `${uploadProgress}%` }}></div>
+                        </div>
+                    </div>
+                )}
                 
                 {/* Title */}
                 <div className="mb-4">
@@ -279,6 +326,19 @@ const EditLesson = () => {
                         {submitting ? 'Saving...' : 'Update Lesson'}
                     </button>
                 </div>
+
+                {/* Progress Bar under the form */}
+                {/* {uploadProgress > 0 && (
+                    <div className="mt-4 border-t pt-4">
+                        <div className="flex justify-between text-xs font-bold text-gray-500 mb-1">
+                            <span>Uploading Lesson Resources...</span>
+                            <span>{uploadProgress}%</span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2">
+                            <div className="bg-blue-600 h-2 rounded-full transition-all duration-300" style={{ width: `${uploadProgress}%` }}></div>
+                        </div>
+                    </div>
+                )} */}
 
             </form>
         </div>

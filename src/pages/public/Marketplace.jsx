@@ -3,18 +3,13 @@ import api from '../../api/axios';
 import { Loader } from 'lucide-react';
 
 // Components
-import Navbar from '../../components/layout/Navbar'; // <--- Import Global Navbar
-import CartDrawer from '../../components/marketplace/CartDrawer';
+import Navbar from '../../components/layout/Navbar';
+import Footer from '../../components/layout/Footer';
 import ProductListCard from '../../components/marketplace/ProductListCard';
 
 const Marketplace = () => {
     const [products, setProducts] = useState([]);
     const [loading, setLoading] = useState(true);
-
-    // Note: We don't need useCart() here anymore because:
-    // 1. The Navbar handles the Cart Button/Badge.
-    // 2. The ProductListCard handles the "Add to Cart" logic.
-    // 3. The CartDrawer handles the checkout state.
 
     useEffect(() => {
         const fetchProducts = async () => {
@@ -31,40 +26,40 @@ const Marketplace = () => {
     }, []);
 
     return (
-        <div className="min-h-screen bg-slate-50">
-            {/* 1. Global Navbar */}
+        <div className="font-sans text-slate-400 bg-slate-950 min-h-screen flex flex-col">
             <Navbar />
 
-            {/* 2. Main Content Wrapper */}
-            {/* Added 'pt-24' to push content down below the fixed navbar */}
-            <div className="max-w-7xl mx-auto p-6 md:p-10 pt-24">
-                
-                {/* Page Title */}
-                <div className="mb-8">
-                    <br />
-                    <br />
-                    <br />
-                    <h1 className="text-3xl font-bold text-slate-800">Marketplace</h1>
-                    <p className="text-slate-500 mt-2">Premium resources, templates, and guides for your learning journey.</p>
+            <div className="flex-1 w-full max-w-7xl mx-auto px-6 py-32 relative">
+                <div className="absolute top-0 w-full h-full -z-10 opacity-30 pointer-events-none">
+                    <div className="absolute top-0 left-1/4 w-96 h-96 bg-emerald-500/10 rounded-full blur-[120px]" />
                 </div>
 
-                {/* Product Grid */}
+                <div className="mb-12 relative z-10 text-center md:text-left">
+                    <span className="inline-flex items-center px-4 py-1.5 bg-slate-900 border border-slate-800 text-emerald-400 rounded-full text-xs font-bold uppercase tracking-widest shadow-sm mb-4">
+                        Store
+                    </span>
+                    <h1 className="text-4xl md:text-5xl font-black text-white mb-4">
+                        Premium <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-200">Marketplace</span>
+                    </h1>
+                    <p className="text-slate-400 text-lg max-w-2xl">
+                        Discover premium resources, templates, and guides crafted by expert instructors for your learning journey.
+                    </p>
+                </div>
+
                 {loading ? (
-                    <div className="flex justify-center py-20">
-                        <Loader className="animate-spin text-primary" size={40} />
+                    <div className="flex justify-center items-center h-64 relative z-10">
+                        <Loader className="animate-spin text-emerald-400" size={40} />
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 relative z-10">
                         {products.map(product => (
                             <ProductListCard key={product.id} product={product} />
                         ))}
                     </div>
                 )}
             </div>
-            
-            {/* 3. The Slide-over Cart */}
-            {/* It listens to the Context state, so it will open when Navbar icon is clicked */}
-            <CartDrawer />
+
+            <Footer />
         </div>
     );
 };

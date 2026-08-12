@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 // Added 'Pencil' to imports
 import { Save, Plus, Trash2, Video, FileText, Upload, Layout, ArrowLeft, Eye, Lock, Link as LinkIcon, Pencil, FileQuestion } from 'lucide-react';
 import api from '../../api/axios'; // Ensure this path is correct for your project structure
+import { API_BASE_URL } from '../../utils/imageHelper';
 
 const EditCourse = () => {
     const { id } = useParams();
@@ -10,6 +11,10 @@ const EditCourse = () => {
     
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    const [lessonUploadProgress, setLessonUploadProgress] = useState(0);
+    const [courseUpdateProgress, setCourseUpdateProgress] = useState(0);
+    const [settingsError, setSettingsError] = useState(null);
+    const [lessonError, setLessonError] = useState(null);
     const [activeTab, setActiveTab] = useState('curriculum'); // 'curriculum' or 'settings'
     const [videoSource, setVideoSource] = useState('url'); // 'url' (default) or 'upload'
 
@@ -47,6 +52,7 @@ const EditCourse = () => {
     const handleAddLesson = async (e) => {
         e.preventDefault();
         setSaving(true);
+        setLessonError(null);
 
         try {
             const formData = new FormData();
@@ -69,7 +75,11 @@ const EditCourse = () => {
         }
 
             const response = await api.post(`/courses/${id}/lessons`, formData, {
-                headers: { 'Content-Type': 'multipart/form-data' }
+                headers: { 'Content-Type': 'multipart/form-data' },
+                onUploadProgress: (progressEvent) => {
+                    const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+                    setLessonUploadProgress(percentCompleted);
+                }
             });
 
             // Update UI
@@ -89,19 +99,21 @@ const EditCourse = () => {
                 materials: []
             });
             setShowLessonForm(false);
-            alert("Lesson added successfully!");
+            // alert("Lesson added successfully!");
 
         } catch (error) {
             console.error(error);
-            alert("Failed to upload lesson.");
+            setLessonError(error.response?.data?.message || "Failed to upload lesson. Please try again.");
         } finally {
             setSaving(false);
+            setLessonUploadProgress(0);
         }
     };
 
     const handleUpdateSettings = async (e) => {
         e.preventDefault();
         setSaving(true);
+        setSettingsError(null);
 
         try {
             const formData = new FormData();
@@ -111,6 +123,7 @@ const EditCourse = () => {
             formData.append('description', course.description || '');
             formData.append('price', course.price || '');
             formData.append('is_free_tier', course.is_free_tier ? '1' : '0');
+            formData.append('is_premium', course.is_premium ? '1' : '0');
             formData.append('is_published', course.is_published ? '1' : '0');
 
             if (course.newThumbnail instanceof File) {
@@ -118,7 +131,11 @@ const EditCourse = () => {
             }
 
             const response = await api.post(`/courses/${course.id}`, formData, {
-                headers: { 'Content-Type': 'multipart/form-data' }
+                headers: { 'Content-Type': 'multipart/form-data' },
+                onUploadProgress: (progressEvent) => {
+                    const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+                    setCourseUpdateProgress(percentCompleted);
+                }
             });
 
             setCourse(prev => ({
@@ -127,25 +144,75 @@ const EditCourse = () => {
                 lessons: prev.lessons    
             }));
 
-            alert("Course settings saved successfully!");
+            // alert("Course settings saved successfully!");
 
         } catch (error) {
             console.error(error);
-            alert("Failed to update settings.");
+            setSettingsError(error.response?.data?.message || "Failed to update settings. Please try again.");
         } finally {
             setSaving(false);
+            setCourseUpdateProgress(0);
         }
     };
 
     const handleThumbnailChange = (e) => {
         const file = e.target.files[0];
         if (file) {
+            const validTypes = ['image/jpeg', 'image/png', 'image/jpg'];
+            if (!validTypes.includes(file.type)) {
+                setSettingsError("Image format not supported. Please upload a PNG or JPG.");
+                e.target.value = '';
+                return;
+            }
+            if (file.size > 2 * 1024 * 1024) {
+                setSettingsError("Thumbnail is larger than 2MB. Please upload a smaller image.");
+                e.target.value = '';
+                return;
+            }
+            setSettingsError(null);
             setCourse(prev => ({ 
                 ...prev, 
                 newThumbnail: file, 
                 thumbnail_preview: URL.createObjectURL(file) 
             }));
         }
+    };
+
+    const handleNewLessonVideoChange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const validTypes = ['video/mp4', 'video/quicktime', 'video/x-matroska', 'video/webm'];
+            if (!validTypes.includes(file.type)) {
+                setLessonError("Video format not supported. Upload MP4, MOV, MKV, or WEBM.");
+                e.target.value = '';
+                return;
+            }
+            if (file.size > 100 * 1024 * 1024) {
+                setLessonError("Video file is greater than 100MB. Please upload a smaller video.");
+                e.target.value = '';
+                return;
+            }
+            setLessonError(null);
+            setLessonData({...lessonData, video: file});
+        }
+    };
+
+    const handleNewLessonMaterialsChange = (e) => {
+        const files = Array.from(e.target.files);
+        let hasError = false;
+        for (let file of files) {
+            if (file.size > 10 * 1024 * 1024) {
+                setLessonError("One or more material files are larger than 10MB limit.");
+                hasError = true;
+                break;
+            }
+        }
+        if (hasError) {
+            e.target.value = '';
+            return;
+        }
+        setLessonError(null);
+        setLessonData({...lessonData, materials: e.target.files});
     };
 
     const handlePublishToggle = async () => {
@@ -243,6 +310,12 @@ const EditCourse = () => {
                             <div className="bg-white p-6 rounded-xl border border-violet-100 shadow-sm mb-6 animate-fade-in">
                                 <h3 className="font-bold text-slate-800 mb-4">New Lesson Details</h3>
                                 <form onSubmit={handleAddLesson} className="space-y-4">
+                                    {lessonError && (
+                                        <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg flex items-center justify-between text-sm">
+                                            <span>{lessonError}</span>
+                                            <button type="button" onClick={() => setLessonError(null)} className="text-red-500 hover:text-red-700">×</button>
+                                        </div>
+                                    )}
                                     <input 
                                         type="text" 
                                         placeholder="Lesson Title" 
@@ -293,7 +366,7 @@ const EditCourse = () => {
                                             <input 
                                                 type="file" 
                                                 accept="video/*"
-                                                onChange={e => setLessonData({...lessonData, video: e.target.files[0]})}
+                                                onChange={handleNewLessonVideoChange}
                                                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                                             />
                                             <div className="flex flex-col items-center">
@@ -320,7 +393,7 @@ const EditCourse = () => {
         <input 
             type="file" 
             multiple // 🚀 Allow multiple files
-            onChange={e => setLessonData({...lessonData, materials: e.target.files})}
+            onChange={handleNewLessonMaterialsChange}
             className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
         />
         <div className="flex items-center gap-3">
@@ -361,6 +434,18 @@ const EditCourse = () => {
                                             {saving ? 'Saving...' : 'Save Lesson'}
                                         </button>
                                     </div>
+
+                                    {lessonUploadProgress > 0 && (
+                                        <div className="mt-4 border-t pt-4">
+                                            <div className="flex justify-between text-xs font-bold text-slate-500 mb-1">
+                                                <span>Uploading Lesson Resources...</span>
+                                                <span>{lessonUploadProgress}%</span>
+                                            </div>
+                                            <div className="w-full bg-slate-100 rounded-full h-2">
+                                                <div className="bg-violet-600 h-2 rounded-full transition-all duration-300" style={{ width: `${lessonUploadProgress}%` }}></div>
+                                            </div>
+                                        </div>
+                                    )}
                                 </form>
                             </div>
                         )}
@@ -448,6 +533,12 @@ const EditCourse = () => {
             {activeTab === 'settings' && (
                 <div className="bg-white rounded-xl border border-slate-100 overflow-hidden">
                     <form onSubmit={handleUpdateSettings} className="p-8 space-y-8">
+                        {settingsError && (
+                            <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg flex items-center justify-between">
+                                <span>{settingsError}</span>
+                                <button type="button" onClick={() => setSettingsError(null)} className="text-red-500 hover:text-red-700">×</button>
+                            </div>
+                        )}
                         
                         {/* Basic Info Section */}
                         <div className="space-y-6">
@@ -478,7 +569,7 @@ const EditCourse = () => {
                         <div className="space-y-6">
                             <h3 className="text-lg font-bold text-slate-800 border-b pb-2">Pricing & Access</h3>
                             
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                                 <div className={course.is_free_tier ? 'opacity-50 pointer-events-none transition' : 'transition'}>
                                     <label className="block text-sm font-bold text-slate-700 mb-2">Price (NGN)</label>
                                     <div className="relative">
@@ -507,6 +598,20 @@ const EditCourse = () => {
                                         </div>
                                     </label>
                                 </div>
+
+                                <div className="flex items-center h-full pt-6">
+                                    <label className="flex items-center gap-3 cursor-pointer p-4 border rounded-xl w-full hover:bg-slate-50 transition">
+                                        <input 
+                                            type="checkbox" 
+                                            className="w-5 h-5 text-violet-600 rounded focus:ring-violet-500"
+                                            checked={course.is_premium}
+                                            onChange={e => setCourse({...course, is_premium: e.target.checked})}
+                                        />
+                                        <div>
+                                            <span className="block text-slate-800 font-bold">Subscription Pool</span>
+                                        </div>
+                                    </label>
+                                </div>
                             </div>
                         </div>
 
@@ -523,7 +628,7 @@ const EditCourse = () => {
                                                 course.thumbnail_preview || 
                                                 (course.thumbnail_url?.startsWith('http') 
                                                     ? course.thumbnail_url 
-                                                    : `http://localhost:8000/storage/${course.thumbnail_url}`) ||
+                                                    : `${API_BASE_URL}/storage/${course.thumbnail_url}`) ||
                                                 "https://placehold.co/600x400?text=No+Image"
                                             } 
                                             alt="Thumbnail" 
@@ -545,6 +650,18 @@ const EditCourse = () => {
                                         <p className="text-slate-600 font-medium">Click to upload new thumbnail</p>
                                         <p className="text-xs text-slate-400">Recommended size: 1280x720 pixels</p>
                                     </div>
+
+                                    {courseUpdateProgress > 0 && (
+                                        <div className="mt-3">
+                                            <div className="flex justify-between text-xs font-bold text-slate-500 mb-1">
+                                                <span>Uploading Settings & Image...</span>
+                                                <span>{courseUpdateProgress}%</span>
+                                            </div>
+                                            <div className="w-full bg-slate-100 rounded-full h-2">
+                                                <div className="bg-violet-600 h-2 rounded-full transition-all duration-300" style={{ width: `${courseUpdateProgress}%` }}></div>
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>

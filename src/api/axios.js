@@ -10,16 +10,23 @@ const api = axios.create({
 
 api.interceptors.request.use((config) => {
     const token = localStorage.getItem('token');
-    
-    // --- DEBUGGING START ---
-    console.log("Interceptor Running. Token:", token); 
-    // If this prints "null", "undefined", or "[object Object]", that's the bug.
-    // --- DEBUGGING END ---
 
     if (token) {
         config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
 });
+
+api.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        if (error.response && error.response.status === 401) {
+            localStorage.removeItem('token');
+            // Assuming /login is the path to your login page
+            window.location.href = '/login';
+        }
+        return Promise.reject(error);
+    }
+);
 
 export default api;

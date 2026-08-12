@@ -293,6 +293,18 @@ const Profile = () => {
     const handleImageChange = (e) => {
         const file = e.target.files[0];
         if (file) {
+            const validTypes = ['image/jpeg', 'image/png', 'image/jpg'];
+            if (!validTypes.includes(file.type)) {
+                setProfileMessage({ type: 'error', text: "Image format not supported. Upload PNG or JPG." });
+                e.target.value = '';
+                return;
+            }
+            if (file.size > 2 * 1024 * 1024) {
+                setProfileMessage({ type: 'error', text: "Profile picture is larger than 2MB max allowed size." });
+                e.target.value = '';
+                return;
+            }
+            setProfileMessage({ type: '', text: '' });
             setAvatarFile(file);
             setAvatarPreview(URL.createObjectURL(file)); // Create local preview URL
         }
@@ -482,23 +494,52 @@ const Profile = () => {
                             )}
                         </div>
 
-                        <div className="flex items-start">
-                            <div className={`p-3 rounded-lg mr-4 ${user.is_subscriber ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-50 text-slate-400'}`}>
-                                <CreditCard size={24} />
-                            </div>
-                            <div>
-                                <p className="text-dark font-medium">
-                                    {user.is_subscriber ? 'Premium Access' : 'Basic Access'}
-                                </p>
-                                <p className="text-sm text-slate-500 mt-1">
-                                    {user.is_subscriber ? `Your subscription is active.` : 'Upgrade to unlock all premium courses.'}
-                                </p>
-                                {user.subscription_expires_at && (
-                                    <p className="text-xs text-emerald-600 mt-2 font-medium">
-                                        Valid until: {formatDate(user.subscription_expires_at)}
+                        <div className="flex items-start justify-between">
+                            <div className="flex items-start">
+                                <div className={`p-3 rounded-lg mr-4 ${user.is_subscriber ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-50 text-slate-400'}`}>
+                                    <CreditCard size={24} />
+                                </div>
+                                <div>
+                                    <p className="text-dark font-bold text-lg">
+                                        {user.is_subscriber 
+                                            ? `${user.subscription_plan === 'yearly' ? 'Yearly' : 'Monthly'} Premium` 
+                                            : 'Basic Free Plan'}
                                     </p>
-                                )}
+                                    <p className="text-sm text-slate-500 mt-1">
+                                        {user.is_subscriber 
+                                            ? `Enjoy unlimited access to all courses.` 
+                                            : 'Upgrade to unlock all premium courses and certificates.'}
+                                    </p>
+                                    
+                                    {user.is_subscriber && user.subscription_days_left !== null && (
+                                        <div className="mt-4 flex flex-col gap-2">
+                                            <div className="flex items-center gap-2">
+                                                <div className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest shadow-sm ${
+                                                    user.subscription_days_left <= 3 ? 'bg-red-500 text-white animate-pulse' : 
+                                                    user.subscription_days_left <= 7 ? 'bg-amber-500 text-white' : 'bg-emerald-500 text-white'
+                                                }`}>
+                                                    {user.subscription_days_left} {user.subscription_days_left === 1 ? 'Day' : 'Days'} Left
+                                                </div>
+                                                <span className="text-xs text-slate-400 font-medium italic">
+                                                    to renew
+                                                </span>
+                                            </div>
+                                            <p className="text-xs text-slate-400 font-medium">
+                                                Subscription expires on: <span className="text-slate-600 font-bold">{formatDate(user.subscription_expires_at)}</span>
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
                             </div>
+                            
+                            {!user.is_subscriber && (
+                                <button 
+                                    onClick={() => navigate('/subscribe')}
+                                    className="bg-primary text-white text-xs font-bold py-2 px-4 rounded-lg hover:bg-violet-700 transition shadow-sm border border-primary/20"
+                                >
+                                    Upgrade Plan
+                                </button>
+                            )}
                         </div>
                     </div>
 

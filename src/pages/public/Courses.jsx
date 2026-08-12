@@ -14,11 +14,11 @@ const Courses = () => {
     useEffect(() => {
         const fetchCourses = async () => {
             try {
-                // Hitting: http://localhost:8000/api/courses
+                // Hitting: [BASE_URL]/api/courses
                 const response = await api.get('/courses');
-                
+
                 // Your controller returns: { data: [...] }
-                setCourses(response.data.data); 
+                setCourses(response.data.data);
             } catch (error) {
                 console.error("Failed to fetch courses:", error);
             } finally {
@@ -30,29 +30,32 @@ const Courses = () => {
     }, []);
 
     return (
-        <div className="font-sans text-slate-600 bg-white">
+        <div className="font-sans text-slate-400 bg-slate-950 min-h-screen">
             <Navbar />
 
             {/* Header */}
-            <div className="bg-slate-50 pt-32 pb-12 border-b border-slate-100">
-                <div className="max-w-7xl mx-auto px-4">
-                    <h1 className="text-3xl font-bold text-dark mb-2">Courses</h1>
-                    <div className="flex items-center space-x-2 text-sm text-slate-500">
-                        <span>Edupath</span>
+            <div className="relative pt-32 pb-12 overflow-hidden border-b border-slate-800/50">
+                <div className="absolute top-0 w-full h-full -z-10 opacity-30 pointer-events-none">
+                    <div className="absolute top-0 left-1/4 w-96 h-96 bg-emerald-500/10 rounded-full blur-[120px]" />
+                </div>
+                <div className="max-w-7xl mx-auto px-6 relative z-10 text-center md:text-left">
+                    <h1 className="text-4xl md:text-5xl font-black text-white mb-4">Explore <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-200">Courses</span></h1>
+                    <div className="flex items-center justify-center md:justify-start space-x-2 text-sm text-slate-500 font-medium tracking-wide">
+                        <span className="hover:text-emerald-400 cursor-pointer transition-colors">Codemy</span>
                         <ChevronRight size={14} />
-                        <span className="text-primary font-medium">All Courses</span>
+                        <span className="text-emerald-400">All Courses</span>
                     </div>
                 </div>
             </div>
 
             {/* Content Section */}
-            <section className="py-20 min-h-[500px]">
-                <div className="max-w-7xl mx-auto px-4">
-                    
+            <section className="py-24 min-h-[500px]">
+                <div className="max-w-7xl mx-auto px-6">
+
                     {/* Loading State */}
                     {loading ? (
                         <div className="flex justify-center items-center h-64">
-                            <Loader className="animate-spin text-primary" size={40} />
+                            <Loader className="animate-spin text-emerald-400" size={40} />
                         </div>
                     ) : (
                         <>
@@ -64,9 +67,9 @@ const Courses = () => {
                                 </div>
                             ) : (
                                 // Empty State
-                                <div className="text-center py-20 bg-slate-50 rounded-xl">
-                                    <h3 className="text-xl font-bold text-dark">No courses found.</h3>
-                                    <p className="text-slate-500 mt-2">Check back later for new content!</p>
+                                <div className="text-center py-20 bg-slate-900/50 backdrop-blur-sm border border-slate-800 rounded-2xl shadow-xl">
+                                    <h3 className="text-2xl font-bold text-white mb-2">No courses found.</h3>
+                                    <p className="text-slate-400">Check back later for new content!</p>
                                 </div>
                             )}
                         </>

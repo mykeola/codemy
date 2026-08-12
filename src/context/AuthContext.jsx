@@ -5,9 +5,24 @@ const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
     // 1. Initialize State from LocalStorage
-    const [token, setToken] = useState(() => localStorage.getItem('token'));
+    // Added: 24-Hour Expiry Logic on load
+    const [token, setToken] = useState(() => {
+        const storedTimestamp = localStorage.getItem('auth_timestamp');
+        if (storedTimestamp) {
+            const timeElapsed = Date.now() - parseInt(storedTimestamp, 10);
+            if (timeElapsed > 24 * 60 * 60 * 1000) { // 24 Hours in milliseconds
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                localStorage.removeItem('auth_timestamp');
+                return null;
+            }
+        }
+        return localStorage.getItem('token');
+    });
+
     const [user, setUser] = useState(() => {
         const savedUser = localStorage.getItem('user');
+        if (!localStorage.getItem('token')) return null; // If token died from 24hr limit, kill user too
         return savedUser ? JSON.parse(savedUser) : null;
     });
     
@@ -32,6 +47,7 @@ export const AuthProvider = ({ children }) => {
             // Always clean up the frontend
             localStorage.removeItem('token');
             localStorage.removeItem('user');
+            localStorage.removeItem('auth_timestamp');
             
             // Clear any user-specific cart data to prevent "ghost carts"
             if (user?.id) {
@@ -47,6 +63,17 @@ export const AuthProvider = ({ children }) => {
     // 3. ✅ VERIFY SESSION ON APP LOAD
     useEffect(() => {
         const verifyUserSession = async () => {
+            // Check manual 24-Hour expiration
+            const storedTimestamp = localStorage.getItem('auth_timestamp');
+            if (storedTimestamp) {
+                const timeElapsed = Date.now() - parseInt(storedTimestamp, 10);
+                if (timeElapsed > 24 * 60 * 60 * 1000) { // 24 Hours
+                    await logout(); // Wipe everything cleanly
+                    setLoading(false);
+                    return;
+                }
+            }
+
             if (!token || !user) {
                 setLoading(false);
                 return;
@@ -124,6 +151,7 @@ export const AuthProvider = ({ children }) => {
             // Save to Storage & State
             localStorage.setItem('token', newToken);
             localStorage.setItem('user', JSON.stringify(userWithRole)); 
+            localStorage.setItem('auth_timestamp', Date.now().toString()); // Set exactly when they logged in
             
             setToken(newToken);
             setUser(userWithRole);
@@ -131,6 +159,32 @@ export const AuthProvider = ({ children }) => {
             return true;
         } catch (error) {
             console.error("Login failed", error);
+            return false;
+        }
+    };
+
+    const googleLogin = async (googleToken) => {
+        try {
+            const response = await api.post('/auth/student/google-login', { token: googleToken });
+            const responseData = response.data.data;
+            const newToken = responseData.token;
+            const userData = responseData.user;
+
+            const userWithRole = { 
+                ...userData, 
+                role: 'student' 
+            };
+
+            localStorage.setItem('token', newToken);
+            localStorage.setItem('user', JSON.stringify(userWithRole)); 
+            localStorage.setItem('auth_timestamp', Date.now().toString());
+
+            setToken(newToken);
+            setUser(userWithRole);
+
+            return true;
+        } catch (error) {
+            console.error("Google Login failed", error);
             return false;
         }
     };
@@ -147,6 +201,7 @@ export const AuthProvider = ({ children }) => {
 
             localStorage.setItem('token', newToken);
             localStorage.setItem('user', JSON.stringify(userWithRole));
+            localStorage.setItem('auth_timestamp', Date.now().toString());
 
             setToken(newToken);
             setUser(userWithRole);
@@ -189,7 +244,7 @@ export const AuthProvider = ({ children }) => {
     };
 
     return (
-        <AuthContext.Provider value={{ user, token, login, register, logout, refreshUser }}>
+        <AuthContext.Provider value={{ user, token, login, googleLogin, register, logout, refreshUser }}>
             {/* Wait for session verification before rendering children */}
             {!loading && children}
         </AuthContext.Provider>

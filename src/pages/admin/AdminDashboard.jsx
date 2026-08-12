@@ -4,10 +4,13 @@ import {
     ShoppingBag, DollarSign, FileText, Users, MoreHorizontal, ArrowUp, ArrowDown, Loader 
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useSettings } from '../../context/SettingsContext';
+import WelcomeVideo from '../../components/shared/WelcomeVideo';
 
 const AdminDashboard = () => {
     const [stats, setStats] = useState(null);
     const [loading, setLoading] = useState(true);
+    const settings = useSettings();
 
     const { user, logout } = useAuth();
     
@@ -67,6 +70,12 @@ const AdminDashboard = () => {
                 </button>
             </div>
 
+            <WelcomeVideo 
+                title="Admin Control Center"
+                videoUrl={settings.admin_intro_video}
+                subtitle="Master the platform's infrastructure. Learn how to verify mentors, manage subscriptions, and oversee the entire ecosystem."
+            />
+
             {/* --- 1. TOP STATS ROW --- */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <StatsCard 
@@ -80,7 +89,7 @@ const AdminDashboard = () => {
                     icon={ShoppingBag} 
                     title="Pending Payouts" 
                     value={`₦${parseFloat(stats.pending_payouts || 0).toLocaleString()}`} 
-                    subtext="To be paid to lecturers"
+                    subtext="To be paid to mentors"
                     color={{ bg: 'bg-amber-100', text: 'text-amber-600' }}
                 />
                 <StatsCard 
@@ -134,7 +143,7 @@ const AdminDashboard = () => {
                     <div className="bg-gradient-to-br from-violet-600 to-indigo-700 p-6 rounded-2xl text-white shadow-lg shadow-violet-200">
                         <h3 className="text-lg font-bold mb-2">Pending Approvals</h3>
                         <p className="text-violet-100 text-sm mb-6 opacity-90">
-                            There are <span className="font-bold text-white bg-white/20 px-1.5 py-0.5 rounded">{stats.pending_lecturers}</span> lecturers waiting for verification.
+                            There are <span className="font-bold text-white bg-white/20 px-1.5 py-0.5 rounded">{stats.pending_lecturers}</span> mentors waiting for verification.
                         </p>
                         <button className="w-full py-3 bg-white text-violet-700 font-bold rounded-xl text-sm hover:bg-violet-50 transition shadow-sm">
                             Review Applications

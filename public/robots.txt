@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+
+# Host
+Host: https://codemy.bio
+
+# Sitemaps
+Sitemap: https://codemy.bio/sitemap.xml
